@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Private - Tema Hitam dengan Hujan & Petir</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000; /* Hitam */
+            color: #fff; /* Putih untuk teks */
+            font-family: Arial, sans-serif;
+            overflow: hidden; /* Sembunyikan scrollbar untuk kesan penuh */
+        }
+
+        /* Header Bar Atas */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background: rgba(0, 0, 0, 0.9); /* Hitam separa telus */
+            border-bottom: 1px solid #fff;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 12px;
+            padding: 0 20px;
+            z-index: 2; /* Di atas animasi */
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header-btn {
+            padding: 4px 8px;
+            background: transparent;
+            color: #00ff00;
+            border: none;
+            border-radius: 0;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: 'Courier New', monospace;
+            text-shadow: 0 0 6px rgba(0, 255, 0, 0.6);
+            transition: color 0.15s ease, transform 0.1s ease;
+        }
+        .header-btn:hover {
+            color: #7cff7c;
+            transform: translateY(-1px);
+        }
+        .header-btn:active {
+            transform: translateY(0);
+        }
+        .profile-pic {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%; /* Bulat */
+            background: #fff; /* Placeholder putih, tukar dengan gambar */
+            margin-right: 10px;
+            cursor: pointer;
+        }
+        .profile-name {
+            font-size: 18px;
+            margin-right: 10px;
+            font-family: 'Courier New', monospace;
+            color: #00ff00;
+            text-shadow: 0 0 6px rgba(0, 255, 0, 0.6);
+        }
+        .edit-icon {
+            cursor: pointer;
+            font-size: 16px;
+            color: #ccc;
+        }
+        .edit-icon:hover {
+            color: #fff;
+        }
+
+        /* Animasi Hujan */
+        .rain {
+            position: absolute;
+            top: 60px; /* Di bawah header */
+            left: 0;
+            width: 100%;
+            height: calc(100vh - 60px);
+            pointer-events: none;
+        }
+        .drop {
+            position: absolute;
+            width: 2px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.5); /* Putih separa telus */
+            animation: fall linear infinite;
+        }
+        @keyframes fall {
+            to {
+                transform: translateY(calc(100vh - 60px));
+            }
+        }
+
+        /* Animasi Petir */
+        .lightning {
+            position: absolute;
+            top: 60px;
+            left: 0;
+            width: 100%;
+            height: calc(100vh - 60px);
+            background: rgba(255, 255, 255, 0.1); /* Kilatan putih */
+            opacity: 0;
+            animation: flash 2s infinite;
+        }
+        @keyframes flash {
+            0%, 90% { opacity: 0; }
+            95% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        /* Kontena Chat */
+        .chat-container {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 60px); /* Kurangkan tinggi header */
+            justify-content: center;
+            align-items: center;
+            padding-top: 20px; /* Ruang dari header */
+        }
+        .join-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .join-btn {
+            padding: 10px 14px;
+            background: #00ff00;
+            color: #000;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+            text-shadow: 0 0 8px rgba(0, 255, 0, 0.5);
+            transition: transform 0.1s ease, filter 0.15s ease;
+        }
+        .join-btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+        .join-btn:active { transform: translateY(0); }
+        .join-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            filter: none;
+        }
+        .loading-text {
+            font-family: 'Courier New', monospace;
+            color: #7cff7c;
+            font-size: 14px;
+            display: none;
+            text-shadow: 0 0 6px rgba(124, 255, 124, 0.6);
+        }
+        .typing-banner {
+            font-family: 'Courier New', monospace;
+            font-size: 28px;
+            font-weight: 700;
+            color: #ff4d4d;
+            text-shadow: 0 0 8px rgba(255, 77, 77, 0.6);
+            margin-bottom: 10px;
+            white-space: nowrap;
+            overflow: hidden;
+            border-right: 2px solid #ff4d4d;
+            box-sizing: border-box;
+            animation: blink-caret 0.9s step-end infinite;
+        }
+        @keyframes blink-caret {
+            from, to { border-color: transparent; }
+            50% { border-color: #ff4d4d; }
+        }
+        .chat-box {
+            width: 80%;
+            max-width: 600px;
+            height: 350px; /* Kurangkan sedikit untuk header */
+            background: rgba(0, 0, 0, 0.8); /* Hitam separa telus */
+            border: 1px solid #fff;
+            border-radius: 10px;
+            padding: 10px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+        }
+        .message {
+            margin: 5px 0;
+            padding: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            color: #e2e8f0;
+        }
+        .message-author {
+            display: inline-block;
+            margin-right: 6px;
+            font-weight: 700;
+            text-shadow: 0 0 6px rgba(255, 255, 255, 0.2);
+        }
+        .message[data-role="system"] {
+            color: #cbd5e1;
+        }
+        .message[data-role="system"] .message-author {
+            color: #94a3b8 !important;
+            text-shadow: none;
+            font-weight: 600;
+        }
+        .message[data-role="admin"] .message-author {
+            color: #ff4d4d !important;
+            text-shadow: 0 0 8px rgba(255, 77, 77, 0.6);
+        }
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            color: #7cff7c;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin: 2px 0 8px;
+        }
+        .typing-dots {
+            display: inline-flex;
+            gap: 4px;
+        }
+        .typing-dots .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #7cff7c;
+            opacity: 0.6;
+            animation: typing-bounce 1s infinite ease-in-out;
+        }
+        .typing-dots .dot:nth-child(2) { animation-delay: 0.15s; }
+        .typing-dots .dot:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes typing-bounce {
+            0%, 80%, 100% { transform: translateY(0); opacity: 0.5; }
+            40% { transform: translateY(-5px); opacity: 1; }
+        }
+        .input-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 80%;
+            max-width: 600px;
+        }
+        input {
+            flex: 1;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            border: 1px solid #fff;
+            border-radius: 5px;
+        }
+        button {
+            padding: 10px;
+            background: #fff;
+            color: #000;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #ccc;
+        }
+        .clear-chat-btn {
+            margin-top: 12px;
+            padding: 8px 16px;
+            background: rgba(255, 77, 77, 0.15);
+            color: #ff4d4d;
+            border: 1px solid #ff4d4d;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            text-shadow: 0 0 8px rgba(255, 77, 77, 0.6);
+            box-shadow: 0 0 12px rgba(255, 77, 77, 0.3);
+            transition: all 0.2s ease;
+            width: 80%;
+            max-width: 600px;
+        }
+        .clear-chat-btn:hover {
+            background: rgba(255, 77, 77, 0.25);
+            border-color: #ff6b6b;
+            color: #ff6b6b;
+            box-shadow: 0 0 16px rgba(255, 77, 77, 0.5);
+            transform: translateY(-1px);
+        }
+        .clear-chat-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 0 8px rgba(255, 77, 77, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header Bar Atas -->
+    <div class="header">
+        <div class="header-left">
+            <div class="profile-pic" id="profilePic" onclick="changeProfilePic()"></div>
+            <span class="profile-name" id="profileName">Nama Anda</span>
+            <span class="edit-icon" onclick="editName()">💀</span>
+            <div class="header-actions">
+                <button class="header-btn" id="settingsBtn">Setting</button>
+                <button class="header-btn" id="contactBtn">Contact VIP</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Animasi Hujan -->
+    <div class="rain" id="rain"></div>
+    
+    <!-- Animasi Petir -->
+    <div class="lightning"></div>
+    
+    <!-- Kontena Chat -->
+    <div class="chat-container">
+        <div class="typing-banner" id="typingBanner"></div>
+        <div class="chat-box" id="chatBox"></div>
+        <div class="typing-indicator" id="typingIndicator">
+            <span id="typingLabel">Someone is typing</span>
+            <span class="typing-dots">
+                <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            </span>
+        </div>
+        <div class="input-container">
+            <button class="join-btn" id="joinBtn">Join The Club</button>
+            <span class="loading-text" id="loadingText">Loading...</span>
+            <input type="text" id="messageInput" placeholder="Taip mesej anda di sini..." disabled>
+            <button id="sendBtn">Hantar</button>
+        </div>
+        <button class="clear-chat-btn" id="clearChatBtn">🔄 Restore Chat</button>
+    </div>
+
+    <!-- Firebase (ganti config di bawah dengan milik Anda) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+    <script>
+        // TODO: ganti dengan config Firebase Anda sebelum publikasi
+        const firebaseConfig = {
+            apiKey: "AIzaSyCM5kyo0ktD-I9J4UnvKrQQLFnViTPqmW0",
+            authDomain: "pranktemanlucknut.firebaseapp.com",
+            databaseURL: "https://pranktemanlucknut-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "pranktemanlucknut",
+            storageBucket: "pranktemanlucknut.firebasestorage.app",
+            messagingSenderId: "65092419932",
+            appId: "1:65092419932:web:c9640e17202e5672790199",
+            measurementId: "G-9E5J59ETBP"
+        };
+
+        let messagesRef = null;
+        let typingRef = null;
+        const adminNames = ['Admin']; // ganti dengan nama/username admin Anda
+        const clientId = sessionStorage.getItem('clientId') || (() => {
+            const id = 'c-' + Math.random().toString(36).slice(2, 10);
+            sessionStorage.setItem('clientId', id);
+            return id;
+        })();
+        let typingTimeout = null;
+
+        // Key helper supaya setiap user tersimpan terpisah berdasar email
+        const currentUserEmail = localStorage.getItem('userEmail') || 'guest';
+        const storageKey = (key) => `${currentUserEmail}:${key}`;
+        const getProfileName = () =>
+            localStorage.getItem(storageKey('profileName')) ||
+            localStorage.getItem('profileName') ||
+            'Anon';
+        const setProfileName = (name) => {
+            localStorage.setItem(storageKey('profileName'), name);
+            localStorage.setItem('profileName', name); // fallback kompatibilitas lama
+        };
+        const getProfilePic = () =>
+            localStorage.getItem(storageKey('profilePic')) ||
+            localStorage.getItem('profilePic') ||
+            '';
+        const setProfilePic = (url) => {
+            if (url) {
+                localStorage.setItem(storageKey('profilePic'), url);
+                localStorage.setItem('profilePic', url);
+            } else {
+                localStorage.removeItem(storageKey('profilePic'));
+                localStorage.removeItem('profilePic');
+            }
+        };
+
+        function initFirebase() {
+            try {
+                firebase.initializeApp(firebaseConfig);
+                messagesRef = firebase.database().ref("messages");
+                typingRef = firebase.database().ref("typing");
+            } catch (e) {
+                console.error("Firebase init error:", e);
+                alert("Firebase belum dikonfigurasi. Harap isi config di login-succes/loginsucces.html");
+            }
+        }
+
+        function getRole(author) {
+            if (!author) return 'user';
+            const lower = author.toLowerCase();
+            return adminNames.some(a => a.toLowerCase() === lower) ? 'admin' : 'user';
+        }
+
+        function colorFromName(name) {
+            let hash = 0;
+            for (let i = 0; i < name.length; i++) {
+                hash = name.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            const hue = Math.abs(hash) % 360;
+            return `hsl(${hue}, 70%, 65%)`;
+        }
+
+        function appendMessage(payload) {
+            if (!payload || !payload.text) return;
+            const chatBox = document.getElementById('chatBox');
+            const message = document.createElement('div');
+            const authorName = payload.author || 'Anon';
+            const role = payload.role || getRole(authorName);
+            const color = role === 'admin' ? '#ff4d4d' : colorFromName(authorName);
+            message.className = 'message';
+            message.dataset.role = role;
+
+            const authorEl = document.createElement('span');
+            authorEl.className = 'message-author';
+            authorEl.style.color = color;
+            authorEl.textContent = authorName + ':';
+
+            const textEl = document.createElement('span');
+            textEl.className = 'message-text';
+            textEl.textContent = ' ' + payload.text;
+
+            message.appendChild(authorEl);
+            message.appendChild(textEl);
+            chatBox.appendChild(message);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // Fungsi untuk menghantar mesej (simpan dalam localStorage untuk privasi)
+        function clearTyping() {
+            if (!typingRef) return;
+            typingRef.child(clientId).remove();
+            if (typingTimeout) {
+                clearTimeout(typingTimeout);
+                typingTimeout = null;
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const chatBox = document.getElementById('chatBox');
+            if (!window.__joinedClub) {
+                alert('Please join the class before enter the message club');
+                return;
+            }
+            if (input.value.trim() !== '') {
+                const payload = {
+                    text: input.value.trim(),
+                author: getProfileName(),
+                role: getRole(getProfileName()),
+                avatar: getProfilePic(),
+                    ts: Date.now()
+                };
+                if (messagesRef) {
+                    messagesRef.push(payload);
+                } else {
+                    appendMessage(payload); // fallback jika firebase belum dikonfigurasi
+                }
+                clearTyping(); // hentikan status typing setelah kirim
+                input.value = '';
+            }
+        }
+
+        // Fungsi untuk edit nama
+        function editName() {
+            const nameElement = document.getElementById('profileName');
+            const newName = prompt('Masukkan nama baru:', nameElement.textContent);
+            if (newName && newName.trim() !== '') {
+                nameElement.textContent = newName;
+                setProfileName(newName); // Simpan nama per user
+            }
+        }
+
+        // Fungsi untuk tukar gambar profil (placeholder - anda boleh tambah upload)
+        function changeProfilePic() {
+            const picElement = document.getElementById('profilePic');
+            const newPic = prompt('Masukkan URL gambar profil baru (atau biarkan kosong untuk default):', picElement.style.backgroundImage ? picElement.style.backgroundImage.slice(5, -2) : '');
+            if (newPic) {
+                picElement.style.backgroundImage = `url(${newPic})`;
+                picElement.style.backgroundSize = 'cover';
+                setProfilePic(newPic); // Simpan URL per user
+            } else {
+                picElement.style.backgroundImage = 'none'; // Kembali ke default putih
+                setProfilePic('');
+            }
+        }
+
+        // Fungsi untuk update nama dan gambar profil dari localStorage
+        function updateProfileFromStorage() {
+            const savedName = getProfileName();
+            if (savedName) {
+                document.getElementById('profileName').textContent = savedName;
+            }
+            
+            const savedPic = getProfilePic();
+            if (savedPic) {
+                document.getElementById('profilePic').style.backgroundImage = `url(${savedPic})`;
+                document.getElementById('profilePic').style.backgroundSize = 'cover';
+            } else {
+                document.getElementById('profilePic').style.backgroundImage = 'none';
+            }
+        }
+
+        // Muat data dari localStorage semasa muat halaman
+        window.onload = function() {
+            // Muat nama dan gambar profil
+            updateProfileFromStorage();
+            
+            // Init Firebase & stream mesej realtime
+            initFirebase();
+            if (messagesRef) {
+                messagesRef.limitToLast(200).on('child_added', (snap) => {
+                    appendMessage(snap.val());
+                });
+                setupTypingListener();
+            }
+
+            // Buat animasi hujan
+            const rain = document.getElementById('rain');
+            for (let i = 0; i < 100; i++) {
+                const drop = document.createElement('div');
+                drop.className = 'drop';
+                drop.style.left = Math.random() * 100 + '%';
+                drop.style.animationDuration = Math.random() * 2 + 1 + 's';
+                drop.style.animationDelay = Math.random() * 2 + 's';
+                rain.appendChild(drop);
+            }
+        };
+
+        // Sync real-time antara tabs menggunakan storage event
+        window.addEventListener('storage', function(e) {
+            if (!e.key) return;
+            if (
+                e.key === 'profileName' ||
+                e.key === 'profilePic' ||
+                e.key === storageKey('profileName') ||
+                e.key === storageKey('profilePic')
+            ) {
+                updateProfileFromStorage();
+            }
+        });
+
+        // Tambah event listener untuk Enter key
+        document.getElementById('messageInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        document.getElementById('sendBtn').addEventListener('click', sendMessage);
+
+        // Join the Club logic
+        const joinBtn = document.getElementById('joinBtn');
+        const loadingText = document.getElementById('loadingText');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        window.__joinedClub = false;
+
+        // Typing emit
+        function emitTyping() {
+            if (!typingRef || !window.__joinedClub) return;
+            const name = getProfileName();
+            typingRef.child(clientId).set({ name, ts: Date.now() });
+            typingRef.child(clientId).onDisconnect().remove();
+            if (typingTimeout) clearTimeout(typingTimeout);
+            typingTimeout = setTimeout(() => {
+                typingRef.child(clientId).remove();
+            }, 4000);
+        }
+
+        messageInput.addEventListener('input', () => {
+            emitTyping();
+        });
+        messageInput.addEventListener('blur', () => {
+            if (!typingRef) return;
+            typingRef.child(clientId).remove();
+        });
+
+        // Typing listen
+        function setupTypingListener() {
+            if (!typingRef) return;
+            const typingIndicator = document.getElementById('typingIndicator');
+            const typingLabel = document.getElementById('typingLabel');
+            typingRef.on('value', (snap) => {
+                const data = snap.val() || {};
+                const now = Date.now();
+                const others = Object.entries(data)
+                    .filter(([id, val]) => id !== clientId && val && now - (val.ts || 0) < 5000)
+                    .map(([, val]) => val.name || 'Someone');
+                if (others.length) {
+                    typingIndicator.style.display = 'flex';
+                    typingLabel.textContent = `${others[0]} is typing`;
+                } else {
+                    typingIndicator.style.display = 'none';
+                }
+            });
+        }
+
+        function setMessagingEnabled(enabled) {
+            messageInput.disabled = !enabled;
+            // Biarkan tombol Hantar tetap bisa diklik agar bisa munculkan popup peringatan
+            sendBtn.disabled = false;
+        }
+        setMessagingEnabled(false);
+
+        joinBtn.addEventListener('click', () => {
+            if (window.__joinedClub) return;
+            joinBtn.disabled = true;
+            joinBtn.textContent = 'Joining...';
+            loadingText.style.display = 'inline-block';
+            setTimeout(() => {
+                window.__joinedClub = true;
+                joinBtn.textContent = 'Joined';
+                loadingText.style.display = 'none';
+                setMessagingEnabled(true);
+                // broadcast join message
+                const joinName = getProfileName();
+                if (messagesRef) {
+                    messagesRef.push({
+                        text: `${joinName} joined the club`,
+                        author: 'System',
+                        role: 'system',
+                        ts: Date.now()
+                    });
+                }
+            }, 1500);
+        });
+
+        // Animasi typing banner
+        const bannerEl = document.getElementById('typingBanner');
+        const bannerText = 'Welcome to Doxbin lite';
+        let bannerIdx = 0;
+        function typeBanner() {
+            if (bannerIdx < bannerText.length) {
+                bannerEl.textContent += bannerText.charAt(bannerIdx);
+                bannerIdx++;
+                setTimeout(typeBanner, 120);
+            } else {
+                bannerEl.style.borderRight = 'none';
+            }
+        }
+        typeBanner();
+
+        // Butang header
+        document.getElementById('settingsBtn').addEventListener('click', () => {
+            alert('Menu setting akan datang. Sila hubungi admin jika perlu.');
+        });
+        document.getElementById('contactBtn').addEventListener('click', () => {
+            alert('Hubungi VIP Support: vip-support@example.com');
+        });
+
+        // Fungsi untuk hapus chat
+        function clearChat() {
+            const chatBox = document.getElementById('chatBox');
+            if (chatBox && confirm('Adakah anda pasti mahu hapus semua mesej?')) {
+                chatBox.innerHTML = '';
+                // Optional: Hapus dari Firebase juga jika perlu
+                // if (messagesRef) {
+                //     messagesRef.remove();
+                // }
+            }
+        }
+        document.getElementById('clearChatBtn').addEventListener('click', clearChat);
+    </script>
+</body>
+</html>
