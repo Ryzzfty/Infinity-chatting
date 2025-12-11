@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doxbin Lite | VIP </title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace; /* Font Matrix-style */
+            background: linear-gradient(180deg, rgba(0,0,0,0.92), rgba(0,0,0,0.96));
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            color: #fff;
+            overflow: hidden; /* Keep rain animation within the viewport */
+            position: relative;
+        }
+
+        /* Bintang-bintang di latar belakang */
+        .stars {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        .star {
+            position: absolute;
+            background: #fff;
+            border-radius: 50%;
+            animation: twinkle 2s infinite ease-in-out;
+        }
+        .star:nth-child(odd) { animation-delay: 0.5s; }
+        .star:nth-child(even) { animation-delay: 1s; }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        /* Falling rain animation */
+        .rain {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        .drop {
+            position: absolute;
+            width: 2px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.6);
+            animation: fall linear infinite;
+        }
+        /* Snow particles */
+        .snow {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 50%;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+            animation: snow-fall linear infinite;
+            opacity: 0.9;
+        }
+        @keyframes fall {
+            0% { transform: translateY(-100vh); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(100vh); opacity: 0; }
+        }
+        @keyframes snow-fall {
+            0%   { transform: translate3d(0, -120vh, 0) rotate(0deg); opacity: 0; }
+            10%  { opacity: 0.9; }
+            100% { transform: translate3d(var(--drift, 20px), 120vh, 0) rotate(180deg); opacity: 0; }
+        }
+
+        /* White lightning flash effect */
+        .lightning {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.9); /* Cahaya putih terang */
+            opacity: 0;
+            pointer-events: none;
+            z-index: 0; /* Di belakang elemen lain */
+            animation: flash 0.1s ease-in-out;
+        }
+        @keyframes flash {
+            0% { opacity: 0; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        /* Matrix-style typing animation for Doxbin Lite */
+        .matrix-title {
+            font-size: 36px;
+            color: #00ff00; /* Hijau neon Matrix */
+            text-shadow: 0 0 10px #00ff00, 0 0 20px #00ff00, 0 0 30px #00ff00; /* Efek glow */
+            margin-bottom: 10px;
+            white-space: nowrap;
+            overflow: hidden;
+            border-right: 2px solid #00ff00; /* Cursor berkedip */
+            animation: blink-caret 1s step-end infinite;
+        }
+        @keyframes blink-caret {
+            from, to { border-color: transparent; }
+            50% { border-color: #00ff00; }
+        }
+
+        .login-container {
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(255, 255, 255, 0.1);
+            width: 350px;
+            text-align: center;
+            position: relative;
+            z-index: 1; /* Stay above background animations */
+        }
+        .login-container h2 {
+            margin-bottom: 20px;
+            font-size: 24px;
+            color: #fff;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 16px;
+            outline: none;
+        }
+        .input-group input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #4ecdc4 100%);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        .forgot-password {
+            margin-top: 10px;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+        }
+        .forgot-password:hover {
+            text-decoration: underline;
+        }
+
+        /* Panel rujukan kredensial */
+        .ref-toggle {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+            z-index: 3;
+        }
+        .anim-toggle {
+            position: fixed;
+            bottom: 24px;
+            right: 170px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+            z-index: 3;
+        }
+        .anim-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 36px rgba(0,0,0,0.45);
+            background: rgba(255, 255, 255, 0.12);
+        }
+        .ref-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 36px rgba(0,0,0,0.45);
+            background: rgba(255, 255, 255, 0.12);
+        }
+        .ref-card {
+            position: fixed;
+            bottom: 76px;
+            right: 24px;
+            width: 280px;
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+            color: #e2e8f0;
+            font-size: 14px;
+            line-height: 1.5;
+            display: none;
+            z-index: 3;
+        }
+        .anim-card {
+            position: fixed;
+            bottom: 76px;
+            right: 24px;
+            width: 220px;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+            color: #e2e8f0;
+            font-size: 14px;
+            line-height: 1.5;
+            display: none;
+            z-index: 3;
+        }
+        .anim-card h4 {
+            margin: 0 0 10px;
+            color: #4ecdc4;
+        }
+        .anim-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .anim-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        .anim-option input {
+            accent-color: #4ecdc4;
+        }
+        .ref-card strong {
+            color: #4ecdc4;
+        }
+        .ref-card code {
+            display: block;
+            margin-top: 4px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #f8fafc;
+            font-size: 13px;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <!-- White lightning flash -->
+    <div class="lightning" id="lightning"></div>
+
+    <!-- Bintang-bintang -->
+    <div class="stars">
+        <div class="star" style="top: 10%; left: 20%; width: 3px; height: 3px;"></div>
+        <div class="star" style="top: 20%; left: 50%; width: 2px; height: 2px;"></div>
+        <div class="star" style="top: 30%; left: 80%; width: 4px; height: 4px;"></div>
+        <div class="star" style="top: 40%; left: 10%; width: 2px; height: 2px;"></div>
+        <div class="star" style="top: 50%; left: 70%; width: 3px; height: 3px;"></div>
+        <div class="star" style="top: 60%; left: 30%; width: 2px; height: 2px;"></div>
+        <div class="star" style="top: 70%; left: 90%; width: 4px; height: 4px;"></div>
+        <div class="star" style="top: 80%; left: 40%; width: 3px; height: 3px;"></div>
+        <div class="star" style="top: 90%; left: 60%; width: 2px; height: 2px;"></div>
+        <!-- Add more stars if you want denser field -->
+    </div>
+
+    <!-- Falling rain -->
+    <div class="rain" id="rainContainer"></div>
+
+    <div class="login-container">
+        <!-- Doxbin Lite text with typing animation -->
+        <div class="matrix-title" id="matrixTitle"></div>
+        <h2>Sign In to Your Account</h2>
+        <form id="loginForm">
+            <div class="input-group">
+                <input type="email" placeholder="Email" required>
+            </div>
+            <div class="input-group">
+                <input type="password" placeholder="Password" required>
+            </div>
+            <button type="submit" class="btn">Sign In</button>
+        </form>
+        <a href="#" class="forgot-password">Forgot Password?</a>
+    </div>
+
+    <!-- Animation & reference controls -->
+    <button class="anim-toggle" id="animToggle">Animation</button>
+    <button class="ref-toggle" id="refToggle">Login Reference</button>
+    <div class="ref-card" id="refCard">
+        <strong>VIP Reference</strong>
+        <p>Use the credentials you saved. This card is just a reminder:</p>
+        <code>User Email: <span id="refEmail">Anonymous999@gmail.com</span></code>
+        <code>Password: <span id="refPassword">Vip999</span></code>
+        <code>Admin Email: <span id="refEmailAdmin">admin@doxbin.vip</span></code>
+        <code>Admin Password: <span id="refPasswordAdmin">Admin999</span></code>
+        <p style="margin-top:8px;">If you forget, contact admin to reset access.</p>
+    </div>
+    <div class="anim-card" id="animCard">
+        <h4>Background Animation</h4>
+        <div class="anim-options">
+            <label class="anim-option">
+                <input type="radio" name="animMode" id="animRain" value="rain">
+                Rain
+            </label>
+            <label class="anim-option">
+                <input type="radio" name="animMode" id="animSnow" value="snow">
+                Snow
+            </label>
+        </div>
+    </div>
+    <!-- Hidden YouTube iframe for audio -->
+    <div id="ytPlayer"></div>
+
+    <script>
+        // Matrix typing animation
+        const titleElement = document.getElementById('matrixTitle');
+        const text = 'Doxbin Lite'; // Diubah dari 'Dark.net' menjadi 'Doxbin Lite'
+        let index = 0;
+
+        function typeWriter() {
+            if (index < text.length) {
+                titleElement.innerHTML += text.charAt(index);
+                index++;
+                setTimeout(typeWriter, 150); // Typing speed (ms)
+            } else {
+                // Setelah selesai, hapus cursor berkedip
+                titleElement.style.borderRight = 'none';
+            }
+        }
+
+        // Generate background particles (rain / snow)
+        const rainContainer = document.getElementById('rainContainer');
+        const numberOfDrops = 100; // Number of particles
+        let currentAnim = localStorage.getItem('animMode') || 'rain';
+        let player;
+        let playerReady = false;
+        let pendingUnmute = true;
+        let userInteracted = false;
+
+        function clearParticles() {
+            rainContainer.innerHTML = '';
+        }
+
+        function renderRain() {
+            clearParticles();
+            for (let i = 0; i < numberOfDrops; i++) {
+                const drop = document.createElement('div');
+                drop.className = 'drop';
+                drop.style.left = Math.random() * 100 + '%';
+                drop.style.animationDuration = (Math.random() * 2 + 1) + 's'; // Random duration
+                drop.style.animationDelay = Math.random() * 2 + 's'; // Random delay
+                rainContainer.appendChild(drop);
+            }
+        }
+
+        function renderSnow() {
+            clearParticles();
+            for (let i = 0; i < numberOfDrops + 40; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snow';
+                flake.style.left = Math.random() * 100 + '%';
+                flake.style.width = flake.style.height = (Math.random() * 3 + 3) + 'px';
+                flake.style.animationDuration = (Math.random() * 3 + 3) + 's';
+                flake.style.animationDelay = (Math.random() * 3) + 's';
+                flake.style.setProperty('--drift', `${(Math.random() * 80 - 40)}px`);
+                rainContainer.appendChild(flake);
+            }
+        }
+
+        function applyAnimation(mode) {
+            currentAnim = mode;
+            localStorage.setItem('animMode', mode);
+            if (mode === 'snow') {
+                renderSnow();
+            } else {
+                renderRain();
+            }
+            const rainRadio = document.getElementById('animRain');
+            const snowRadio = document.getElementById('animSnow');
+            if (rainRadio) rainRadio.checked = mode === 'rain';
+            if (snowRadio) snowRadio.checked = mode === 'snow';
+        }
+
+        // Random lightning effect
+        const lightning = document.getElementById('lightning');
+        function triggerLightning() {
+            lightning.style.animation = 'none'; // Reset animation
+            setTimeout(() => {
+                lightning.style.animation = 'flash 0.1s ease-in-out';
+            }, 10); // Retrigger
+            // Schedule next lightning randomly (5-15 seconds)
+            setTimeout(triggerLightning, Math.random() * 10000 + 5000);
+        }
+
+        // Allowed accounts
+        const accounts = [
+            { email: 'Anonymous999@gmail.com', password: 'Vip999', role: 'user', displayName: 'Anonymous999' },
+            { email: 'admin@doxbin.vip', password: 'Admin999', role: 'admin', displayName: 'Admin' }
+        ];
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const emailVal = this.querySelector('input[type="email"]').value.trim();
+            const passVal = this.querySelector('input[type="password"]').value;
+
+            const match = accounts.find(acc => acc.email === emailVal && acc.password === passVal);
+            if (!match) {
+                alert('Invalid credentials or access not allowed.');
+                return;
+            }
+
+            // Simpan identitas awal ke localStorage (bisa diedit di profile.html)
+            localStorage.setItem('userEmail', match.email); // Simpan email untuk identifier unik
+            localStorage.setItem('profileName', match.displayName);
+            localStorage.setItem('profileRole', match.role);
+            // Simpan nama dengan key berdasarkan email untuk setiap user (namespaced)
+            localStorage.setItem(`${match.email}:profileName`, match.displayName);
+
+            // Redirect ke halaman custom profile sebelum menuju sukses
+            window.location.href = 'profile.html';
+        });
+
+        // Toggle rujukan kredensial
+        const refToggle = document.getElementById('refToggle');
+        const refCard = document.getElementById('refCard');
+        let refVisible = false;
+        refToggle.addEventListener('click', () => {
+            refVisible = !refVisible;
+            refCard.style.display = refVisible ? 'block' : 'none';
+        });
+
+        // Animation toggle
+        const animToggle = document.getElementById('animToggle');
+        const animCard = document.getElementById('animCard');
+        const rainRadio = document.getElementById('animRain');
+        const snowRadio = document.getElementById('animSnow');
+        let animVisible = false;
+
+        animToggle.addEventListener('click', () => {
+            animVisible = !animVisible;
+            animCard.style.display = animVisible ? 'block' : 'none';
+        });
+
+        rainRadio.addEventListener('change', () => applyAnimation('rain'));
+        snowRadio.addEventListener('change', () => applyAnimation('snow'));
+
+        // YouTube audio embed (hidden) — attempt autoplay on load
+        function loadYouTubeAPI() {
+            if (window.YT && window.YT.Player) {
+                onYouTubeIframeAPIReady();
+                return;
+            }
+            const tag = document.createElement('script');
+            tag.src = "https://www.youtube.com/iframe_api";
+            document.body.appendChild(tag);
+        }
+
+        window.onYouTubeIframeAPIReady = function() {
+            if (player) return;
+            player = new YT.Player('ytPlayer', {
+                height: '0',
+                width: '0',
+                videoId: 'Xf2rVQ6eh90',
+                playerVars: {
+                    autoplay: 1,
+                    controls: 0,
+                    rel: 0,
+                    loop: 1,
+                    playlist: 'Xf2rVQ6eh90',
+                    modestbranding: 1,
+                    playsinline: 1,
+                    mute: 1
+                },
+                events: {
+                    'onReady': () => {
+                        playerReady = true;
+                        try {
+                            player.mute(); // allow autoplay
+                            player.playVideo();
+                            if (userInteracted) {
+                                player.unMute();
+                                player.setVolume(100);
+                            }
+                        } catch (e) {
+                            // some browsers block autoplay with sound
+                            console.warn('Autoplay may be blocked until user interacts.');
+                        }
+                    }
+                }
+            });
+        };
+
+        // Inisialisasi setelah halaman siap
+        window.addEventListener('load', () => {
+            typeWriter();
+            applyAnimation(currentAnim);
+            setTimeout(triggerLightning, Math.random() * 5000 + 2000); // Random initial delay
+            loadYouTubeAPI();
+        });
+
+        // First user interaction -> unmute & play
+        function tryUnmuteAndPlay() {
+            if (!pendingUnmute || !playerReady || !player) return;
+            try {
+                player.unMute();
+                player.setVolume(100);
+                player.playVideo();
+                pendingUnmute = false;
+                userInteracted = true;
+            } catch (e) {
+                console.warn('Unmute/play may still be blocked:', e);
+            }
+        }
+        ['pointerdown', 'keydown'].forEach(evt =>
+            document.addEventListener(evt, () => {
+                userInteracted = true;
+                if (playerReady) {
+                    tryUnmuteAndPlay();
+                }
+            }, { once: true })
+        );
+    </script>
+</body>
+</html>
